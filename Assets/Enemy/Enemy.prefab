@@ -109,7 +109,8 @@ MonoBehaviour:
   hp: 10
   moveSpeed: 2
   attackDamage: 10
-  gemYield: 1
+  gemPrefab: {fileID: 1614947407000360443, guid: e7f0247c710f8084b94e9f72deb5d815, type: 3}
+  acceleration: 5
 --- !u!60 &194157958208474931
 PolygonCollider2D:
   m_ObjectHideFlags: 0

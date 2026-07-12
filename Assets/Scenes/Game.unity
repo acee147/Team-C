@@ -165,6 +165,10 @@ MonoBehaviour:
   currentHp: 0
   regenAmount: 1
   regenInterval: 1
+  currentLevel: 1
+  currentExp: 0
+  expToNextLevel: 10
+  magnetRadius: 3
 --- !u!114 &23243844
 MonoBehaviour:
   m_ObjectHideFlags: 0

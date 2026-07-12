@@ -6,7 +6,7 @@ public class PlayerStatus : MonoBehaviour
     public struct WeaponBaseStats
     {
         public float baseDamage;
-        public float baseFireRate; // 数値が小さいほど速い（リロード時間）
+        public float baseFireRate;
         public float baseBulletSpeed;
     }
 
@@ -16,15 +16,21 @@ public class PlayerStatus : MonoBehaviour
     [Header("プレイヤーの強化ステータス（レベルアップで加算）")]
     public float statMoveSpeed = 5f;
     public int statPierce = 1;
-    [Range(0.1f, 3f)] public float statFireRateMult = 1f; // 1.0で等倍。小さくなるほど高速連射
+    [Range(0.1f, 3f)] public float statFireRateMult = 1f;
     public float statDamageMult = 1f;
     public float statBulletSpeedMult = 1f;
 
     [Header("HP・生存系")]
     public float maxHp = 100f;
     public float currentHp;
-    public float regenAmount = 1f; // 1秒あたりの回復量
-    public float regenInterval = 1f; // 回復の頻度（秒）
+    public float regenAmount = 1f;
+    public float regenInterval = 1f;
+
+    [Header("レベル・経験値設定")]
+    public int currentLevel = 1;
+    public int currentExp = 0;
+    public int expToNextLevel = 10;
+    public float magnetRadius = 3f;
 
     private float nextRegenTime = 0f;
 
@@ -35,22 +41,54 @@ public class PlayerStatus : MonoBehaviour
 
     void Update()
     {
-        // 自動回復の処理
         if (currentHp < maxHp && Time.time >= nextRegenTime)
         {
             currentHp = Mathf.Min(currentHp + regenAmount, maxHp);
             nextRegenTime = Time.time + regenInterval;
         }
+
+        CheckMagnet();
     }
 
-    // 他のスクリプトから最終ステータスを取得するための関数 
+    void CheckMagnet()
+    {
+        Collider2D[] colliders = Physics2D.OverlapCircleAll(transform.position, magnetRadius);
+        foreach (Collider2D col in colliders)
+        {
+            if (col.CompareTag("Gem"))
+            {
+                Gem gem = col.GetComponent<Gem>();
+                if (gem != null)
+                {
+                    gem.StartAttraction(transform);
+                }
+            }
+        }
+    }
+
+    public void AddExperience(int amount)
+    {
+        currentExp += amount;
+        if (currentExp >= expToNextLevel)
+        {
+            LevelUp();
+        }
+    }
+
+    void LevelUp()
+    {
+        currentExp -= expToNextLevel;
+        currentLevel++;
+        expToNextLevel = Mathf.RoundToInt(expToNextLevel * 1.5f);
+        Debug.Log("レベルアップ！ 現在のレベル: " + currentLevel);
+    }
+
     public float GetFinalMoveSpeed() => statMoveSpeed;
     public int GetFinalPierce() => statPierce;
     public float GetFinalFireRate() => currentWeapon.baseFireRate * statFireRateMult;
     public float GetFinalDamage() => currentWeapon.baseDamage * statDamageMult;
     public float GetFinalBulletSpeed() => currentWeapon.baseBulletSpeed * statBulletSpeedMult;
 
-    // ダメージを受ける処理
     public void TakeDamage(float damage)
     {
         currentHp -= damage;
@@ -59,5 +97,11 @@ public class PlayerStatus : MonoBehaviour
             currentHp = 0;
             Debug.Log("プレイヤーが倒れました（ゲームオーバー処理へ）");
         }
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(transform.position, magnetRadius);
     }
 }

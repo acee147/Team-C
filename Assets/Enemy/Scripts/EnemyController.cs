@@ -1,5 +1,4 @@
 ﻿using UnityEngine;
-using System.Collections; 
 
 public class EnemyController : MonoBehaviour
 {
@@ -7,28 +6,33 @@ public class EnemyController : MonoBehaviour
     public float hp = 10f;
     public float moveSpeed = 3f;
     public float attackDamage = 10f;
-    public int gemYield = 1;
+
+    [Header("ドロップ設定")]
+    public GameObject gemPrefab;
+
+    [Header("移動の硬さ")]
+    public float acceleration = 5f;
 
     private Transform playerTransform;
     private Rigidbody2D rb;
 
-    private bool isKnockback = false;
-
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
+        rb.linearDamping = 5f;
+
         GameObject player = GameObject.FindGameObjectWithTag("Player");
         if (player != null) playerTransform = player.transform;
     }
 
-    void Update()
+    void FixedUpdate()
     {
         if (playerTransform == null) return;
 
-        if (isKnockback) return;
+        Vector2 targetDirection = (playerTransform.position - transform.position).normalized;
+        Vector2 targetVelocity = targetDirection * moveSpeed;
 
-        Vector2 direction = (playerTransform.position - transform.position).normalized;
-        rb.linearVelocity = direction * moveSpeed;
+        rb.linearVelocity = Vector2.Lerp(rb.linearVelocity, targetVelocity, acceleration * Time.fixedDeltaTime);
     }
 
     public void TakeDamage(float damage)
@@ -41,27 +45,16 @@ public class EnemyController : MonoBehaviour
     {
         if (rb != null)
         {
-            // すでに動いている速度を一度リセット
-            rb.linearVelocity = Vector2.zero;
-
-            // 衝撃を加える
             rb.AddForce(direction * force, ForceMode2D.Impulse);
-
-            // コルーチンを開始して、一定時間移動を止める
-            StartCoroutine(KnockbackTimer());
         }
-    }
-
-
-    private IEnumerator KnockbackTimer()
-    {
-        isKnockback = true;
-        yield return new WaitForSeconds(0.1f);
-        isKnockback = false;
     }
 
     void Die()
     {
+        if (gemPrefab != null)
+        {
+            Instantiate(gemPrefab, transform.position, Quaternion.identity);
+        }
         Destroy(gameObject);
     }
 
